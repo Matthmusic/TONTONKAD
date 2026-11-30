@@ -4,7 +4,7 @@
   "app": {
     "id": "tontonkad",
     "name": "TONTONKAD",
-    "version": "2.8.4",
+    "version": "3.0.0",
     "description": {
       "short": "Dimensionnement de chemins de câbles et fourreaux électriques",
       "long": "TONTONKAD est une application de bureau professionnelle pour concevoir et dimensionner chemins de câbles, fourreaux et boîtes électriques avec un rendu 2D interactif. Elle offre des calculs automatiques des taux d'occupation, des contrôles de diamètres et sections, des alertes visuelles, et permet l'export en PDF, DXF (AutoCAD) et JSON. Idéale pour les ingénieurs en génie électrique et les bureaux d'études techniques."
@@ -53,7 +53,16 @@
       "url": "https://github.com/Matthmusic"
     },
     "category": "Professionnel",
-    "tags": ["electrical", "engineering", "cables", "conduits", "design", "CAD", "dimensionnement", "génie électrique"],
+    "tags": [
+      "electrical",
+      "engineering",
+      "cables",
+      "conduits",
+      "design",
+      "CAD",
+      "dimensionnement",
+      "génie électrique"
+    ],
     "repository": {
       "type": "github",
       "url": "https://github.com/Matthmusic/TONTONKAD",
@@ -61,15 +70,23 @@
     },
     "license": "MIT",
     "compatibility": {
-      "os": ["windows"],
+      "os": [
+        "windows"
+      ],
       "minVersion": "Windows 10"
     }
   },
   "installation": {
     "type": "installer",
-    "downloadUrl": "https://github.com/Matthmusic/TONTONKAD/releases/latest/download/TONTONKAD-Setup-2.8.4.exe"
+    "downloadUrl": "https://github.com/Matthmusic/TONTONKAD/releases/latest/download/TONTONKAD-Setup-3.0.0.exe"
   },
   "changelog": {
+    "3.0.0": {
+      "date": "2026-12-01",
+      "changes": [
+        "Dernière version de TONTONKAD : TONTONKAD devient nodial. Au démarrage, une fenêtre invite à télécharger nodial (qui reprend vos réglages et catalogues), puis TONTONKAD se ferme."
+      ]
+    },
     "2.8.4": {
       "date": "2026-11-25",
       "changes": [

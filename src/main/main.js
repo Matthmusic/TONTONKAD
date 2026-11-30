@@ -1,7 +1,9 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, net } = require('electron');
 const path = require('path');
 const fs = require('fs').promises;
 const McpClaude = require('./mcp-claude.js');
+const FinDeVie = require('./fin-de-vie.js');
+let adieuAffiche = false;
 
 let mainWindow;
 let autoUpdater = null; // Chargé de façon lazy après que l'app soit prête
@@ -184,13 +186,24 @@ function createWindow() {
     `).then(theme => {
       const backgroundColor = theme === 'dark' ? '#12121c' : '#f0f2f5';
       mainWindow.setBackgroundColor(backgroundColor);
+      // Modale « TONTONKAD devient nodial », une fois par lancement, une fois
+      // la fenêtre maximisée.
+      if (!adieuAffiche) {
+        adieuAffiche = true;
+        setTimeout(() => {
+          try {
+            FinDeVie.afficherAdieu({
+              BrowserWindow, ipcMain, shell, net, app, parent: mainWindow, theme, quitter: () => app.quit(),
+            });
+          } catch (err) {
+            console.error('[ERROR] Modale de fin de TONTONKAD:', err);
+          }
+        }, 500);
+      }
     });
 
-    if (!isDev) {
-      setTimeout(() => {
-        checkForUpdates();
-      }, 1000);
-    }
+    // 3.0.0 est la dernière version : plus de recherche de mise à jour au
+    // démarrage (le dépôt passera en privé, la recherche échouerait).
   });
 
   // DevTools en mode développement

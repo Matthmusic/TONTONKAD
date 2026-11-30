@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>TONTONKAD devient nodial</title>
+<style>
+  :root {
+    --orange: #FF6505;
+    --orange-hover: #FF7317;
+    --orange-soft: #FFB38A;
+    --card: #FFFFFF;
+    --card-edge: #E6E8EC;
+    --text: #16191D;
+    --text-2: #5A6470;
+    --chip: #F4F5F7;
+    --veil: rgba(16, 18, 22, 0.58);
+    --scene-a: rgba(255, 101, 5, 0.13);
+    --shadow: 0 40px 100px rgba(20, 12, 4, 0.38), 0 4px 14px rgba(20, 12, 4, 0.12);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  :root[data-theme="dark"] {
+    --card: #1E2227;
+    --card-edge: #343A42;
+    --text: #F7F8FA;
+    --text-2: #A1A8B0;
+    --chip: #2A2F36;
+    --veil: rgba(4, 5, 7, 0.7);
+    --scene-a: rgba(255, 101, 5, 0.2);
+    --shadow: 0 40px 110px rgba(0, 0, 0, 0.65), 0 4px 14px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: transparent; overflow: hidden; }
+  body {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Tout attend body.parti (logos décodés) pour rester calé sur le canvas. */
+  .voile { position: fixed; inset: 0; background: var(--veil); opacity: 0; }
+  .parti .voile { animation: fondu 500ms ease-out forwards; }
+
+  /* --- ouverture : un trait orange, puis la carte s'ouvre ------------------ */
+  .carte {
+    position: relative;
+    width: min(580px, calc(100vw - 32px));
+    background: var(--card);
+    border: 1px solid var(--card-edge);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    clip-path: inset(50% 50% 50% 50% round 22px);
+  }
+  .parti .carte { animation: ouvre 1000ms var(--ease-in-out) 150ms forwards; }
+  .eclair {
+    position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px;
+    background: linear-gradient(90deg, transparent, var(--orange) 20%, #fff 50%, var(--orange) 80%, transparent);
+    box-shadow: 0 0 18px var(--orange);
+    opacity: 0; z-index: 5; pointer-events: none;
+  }
+  .parti .eclair { animation: eclair 1000ms var(--ease-in-out) 150ms forwards; }
+
+  /* --- scène : les particules -------------------------------------------- */
+  .scene {
+    position: relative;
+    height: 240px;
+    background:
+      radial-gradient(70% 90% at 50% 45%, var(--scene-a), transparent 72%),
+      linear-gradient(180deg, rgba(255, 145, 77, 0.07), transparent);
+    overflow: hidden;
+  }
+  .scene::after {           /* fondu vers la carte */
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px;
+    background: linear-gradient(transparent, var(--card));
+    pointer-events: none;
+  }
+  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .net {
+    position: absolute; top: 50%; left: 50%;
+    width: 136px; height: 136px; margin: -68px 0 0 -68px;
+    opacity: 0; pointer-events: none;
+  }
+  .onde {
+    position: absolute; top: 50%; left: 50%;
+    width: 150px; height: 150px; margin: -75px 0 0 -75px;
+    border-radius: 50%;
+    border: 2px solid var(--orange);
+    opacity: 0; pointer-events: none;
+  }
+  .halo {
+    position: absolute; top: 50%; left: 50%;
+    width: 260px; height: 260px; margin: -130px 0 0 -130px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 101, 5, 0.34), transparent 62%);
+    opacity: 0; pointer-events: none;
+  }
+  .parti .tk-net { animation: net-tk 1600ms ease-in-out 900ms forwards; }
+  .parti .nd-net { animation: net-nd 500ms var(--ease-out) 3050ms forwards; }
+  .parti .onde   { animation: onde 1100ms var(--ease-out) 3050ms forwards; }
+  .parti .onde.deux { animation-delay: 3200ms; }
+  .parti .halo   { animation: halo-in 600ms ease-out 3050ms forwards, halo 3200ms ease-in-out 3650ms infinite; }
+
+  /* --- texte : sorties par masque ---------------------------------------- */
+  .contenu { padding: 22px 36px 30px; text-align: center; position: relative; }
+  .ligne { display: block; overflow: hidden; }
+  .ligne > span { display: inline-block; transform: translateY(105%); }
+  .parti .ligne > span { animation: sort 800ms var(--ease-out) forwards; }
+  .parti .l1 > span { animation-delay: 3150ms; }
+  .parti .l2 > span { animation-delay: 3270ms; }
+
+  .merci { font-size: 15px; color: var(--text-2); letter-spacing: 0.01em; }
+  .titre {
+    margin-top: 4px; padding-bottom: 4px;
+    font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .titre > span { display: inline-flex; align-items: center; gap: 12px; }
+  .lettrage { height: 32px; width: auto; color: var(--orange); transform: translateY(3px); overflow: visible; }
+  .lettrage .trait { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .parti .lettrage .trait { animation: ecrit 900ms var(--ease-in-out) forwards; }
+  .parti .lettrage .trait:nth-child(1) { animation-delay: 3500ms; }
+  .parti .lettrage .trait:nth-child(2) { animation-delay: 3580ms; }
+  .parti .lettrage .trait:nth-child(3) { animation-delay: 3660ms; }
+  .parti .lettrage .trait:nth-child(4) { animation-delay: 3740ms; }
+  .parti .lettrage .trait:nth-child(5) { animation-delay: 3820ms; }
+  .parti .lettrage .trait:nth-child(6) { animation-delay: 3900ms; }
+  .parti .lettrage .trait:nth-child(7) { animation-delay: 3980ms; }
+  .parti .lettrage .trait:nth-child(8) { animation-delay: 4060ms; }
+  .lettrage .point { transform-origin: 663px 181px; transform: scale(0); }
+  .parti .lettrage .point { animation: point 520ms cubic-bezier(0.34, 1.8, 0.64, 1) 4300ms forwards; }
+
+  .monte { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  .parti .monte { animation: monte 800ms var(--ease-out) forwards; }
+  .parti .texte   { animation-delay: 3500ms; }
+  .parti .actions { animation-delay: 3700ms; }
+  .parti .note    { animation-delay: 3900ms; }
+
+  .texte { margin: 14px auto 0; max-width: 430px; font-size: 14.5px; line-height: 1.6; color: var(--text-2); }
+  .texte strong { color: var(--text); font-weight: 600; }
+
+  .actions { margin-top: 24px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    font: inherit; font-size: 14.5px; font-weight: 600;
+    border-radius: 11px; padding: 12px 21px;
+    cursor: pointer; border: 1px solid transparent; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 9px;
+    transition: transform 180ms var(--ease-out), background 160ms ease, box-shadow 200ms ease, border-color 160ms ease;
+  }
+  .btn:active { transform: translateY(1px) scale(0.97); }
+  .btn:focus-visible { outline: 3px solid rgba(255, 101, 5, 0.45); outline-offset: 2px; }
+  .btn-principal {
+    position: relative; overflow: hidden;
+    background: var(--orange); color: #fff;
+    box-shadow: 0 10px 26px rgba(255, 101, 5, 0.38);
+  }
+  .btn-principal:hover { background: var(--orange-hover); transform: translateY(-2px); box-shadow: 0 16px 34px rgba(255, 101, 5, 0.48); }
+  .btn-principal svg { width: 17px; height: 17px; transition: transform 220ms var(--ease-out); }
+  .btn-principal:hover svg { transform: translateY(2px); }
+  .btn-principal::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 60px; left: -80px;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    transform: skewX(-18deg);
+  }
+  .parti .btn-principal::after { animation: reflet 3400ms ease-in-out 4600ms infinite; }
+
+  .btn-principal { min-width: 248px; justify-content: center; }
+  .btn-principal > svg, .etiquette { position: relative; z-index: 1; }
+  .etiquette { font-variant-numeric: tabular-nums; }
+  .remplissage {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, var(--orange-deep, #C74900), #A83B00);
+    transform-origin: left; transform: scaleX(0);
+    transition: transform 220ms linear;
+  }
+  .btn-principal.charge { cursor: progress; background: #FF8A3D; }
+  .btn-principal.charge:hover { transform: none; }
+  .btn-principal.charge::after { animation: none !important; display: none; }
+  .btn-principal.charge > svg { animation: tombe 900ms ease-in-out infinite; }
+  @keyframes tombe { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
+
+  .erreur { display: none; margin-top: 14px; font-size: 13px; color: #B93C00; }
+  [data-theme="dark"] .erreur { color: #FF9A5C; }
+  .erreur.visible { display: block; animation: monte 400ms var(--ease-out) both; }
+  .lien {
+    font: inherit; font-weight: 600; color: inherit; background: none; border: 0;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0 2px;
+  }
+
+  .note { margin-top: 18px; font-size: 12px; color: var(--text-2); }
+
+  .sortie .carte { animation: ferme 420ms var(--ease-in-out) forwards !important; clip-path: inset(0 round 22px); }
+  .sortie .voile { animation: fondu-sortie 420ms ease-in forwards !important; }
+
+  @keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fondu-sortie { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes eclair {
+    0%   { opacity: 1; transform: scaleX(0); }
+    38%  { opacity: 1; transform: scaleX(1); }
+    60%  { opacity: 0.9; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+  }
+  @keyframes ouvre {
+    0%   { clip-path: inset(calc(50% - 1px) 50% calc(50% - 1px) 50% round 22px); }
+    38%  { clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round 22px); }
+    100% { clip-path: inset(0 0 0 0 round 22px); }
+  }
+  @keyframes ferme {
+    0%   { clip-path: inset(0 0 0 0 round 22px); transform: none; }
+    100% { clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round 22px); transform: scale(0.98); }
+  }
+  @keyframes net-tk { 0%, 100% { opacity: 0; } 25%, 62% { opacity: 1; } 75% { opacity: 0; } }
+  @keyframes net-nd { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+  @keyframes onde { from { opacity: 0.85; transform: scale(0.5); } to { opacity: 0; transform: scale(2.6); } }
+  @keyframes halo-in { from { opacity: 0; } to { opacity: 0.8; } }
+  @keyframes halo { 0%, 100% { opacity: 0.8; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.1); } }
+  @keyframes sort { to { transform: none; } }
+  @keyframes monte { to { opacity: 1; transform: none; filter: none; } }
+  @keyframes ecrit { to { stroke-dashoffset: 0; } }
+  @keyframes point { to { transform: scale(1); } }
+  @keyframes reflet { 0% { left: -80px; } 40%, 100% { left: 115%; } }
+
+  /* Mouvement réduit : l'état final, sans séquence. */
+  .calme .carte { clip-path: none !important; animation: none !important; }
+  .calme .voile, .calme .nd-net, .calme .monte, .calme .halo { animation: none !important; opacity: 1; transform: none; filter: none; }
+  .calme .ligne > span, .calme .lettrage .point { animation: none !important; transform: none; }
+  .calme .lettrage .trait { animation: none !important; stroke-dashoffset: 0; }
+  .calme .eclair, .calme .onde, .calme .tk-net, .calme canvas { display: none; }
+</style>
+</head>
+<body>
+  <div class="voile"></div>
+
+  <main class="carte" role="dialog" aria-modal="true" aria-labelledby="titre" aria-describedby="texte">
+    <div class="eclair" aria-hidden="true"></div>
+    <div class="scene" aria-hidden="true">
+      <div class="halo"></div>
+      <canvas id="fond"></canvas>
+      <img class="net tk-net" id="tk-net" alt="">
+      <canvas id="grains"></canvas>
+      <div class="onde"></div>
+      <div class="onde deux"></div>
+      <img class="net nd-net" id="nd-net" alt="">
+    </div>
+
+    <div class="contenu">
+      <p class="merci ligne l1"><span>Merci d'avoir utilisé TONTONKAD.</span></p>
+      <h1 class="titre ligne l2" id="titre">
+        <span>TONTONKAD devient
+          <svg class="lettrage" viewBox="88 140 844 254" role="img" aria-label="nodial">
+            <g fill="none" stroke="currentColor" stroke-width="38" stroke-linecap="round" stroke-linejoin="round">
+              <path class="trait" pathLength="1" d="M117 365 V298 A62 65 0 0 1 241 298 V365"/>
+              <circle class="trait" pathLength="1" cx="357" cy="299" r="65"/>
+              <circle class="trait" pathLength="1" cx="537" cy="299" r="65"/>
+              <path class="trait" pathLength="1" d="M602 299 V169"/>
+              <path class="trait" pathLength="1" d="M663 233 V365"/>
+              <circle class="trait" pathLength="1" cx="783" cy="299" r="65"/>
+              <path class="trait" pathLength="1" d="M848 299 V365"/>
+              <path class="trait" pathLength="1" d="M903 169 V365"/>
+            </g>
+            <circle class="point" cx="663" cy="181" r="19" fill="currentColor"/>
+          </svg>
+        </span>
+      </h1>
+      <p class="texte monte" id="texte">
+        Cette version est la <strong>dernière</strong> de TONTONKAD.<br>
+        Installez nodial pour continuer : au premier lancement, il reprend
+        <strong>vos réglages et vos catalogues</strong>. Vos projets restent à leur place.
+      </p>
+      <div class="actions monte">
+        <button class="btn btn-principal" id="telecharger" type="button">
+          <span class="remplissage" aria-hidden="true"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg>
+          <span class="etiquette" id="etiquette">Télécharger nodial</span>
+        </button>
+      </div>
+      <p class="erreur" id="erreur" role="alert">
+        Le téléchargement n'a pas abouti<span id="erreur-detail"></span>.
+        <button class="lien" id="secours" type="button">Ouvrir la page de téléchargement</button>
+      </p>
+      <p class="note monte" id="note">nodial s'installe et TONTONKAD se ferme.</p>
+    </div>
+  </main>
+
+<script src="logos.js"></script>
+<script>
+(async () => {
+  // ---------------------------------------------------------------- réglages
+  const sombre = new URLSearchParams(location.search).get('theme') === 'dark';
+  if (sombre) document.documentElement.dataset.theme = 'dark';
+  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TAILLE = 136;                  // côté des logos, px CSS
+  const PAS = 2;                       // un grain tous les PAS px
+  // Calendrier (ms depuis le départ), calé sur les animations CSS.
+  const T = { arrive: 300, forme: 1150, depart: 1900, fige: 3050, fin: 3400 };
+
+  const srcTk = sombre ? LOGOS.tkSombre : LOGOS.tkClair;
+  const srcNd = sombre ? LOGOS.ndSombre : LOGOS.ndClair;
+  document.getElementById('tk-net').src = srcTk;
+  document.getElementById('nd-net').src = srcNd;
+
+  // ------------------------------------------------------------- fermeture
+  // Pas d'autre issue que nodial : le lien s'ouvre, la modale se referme et
+  // le processus principal quitte TONTONKAD.
+  let fermeture = false;
+  function fermer() {
+    if (fermeture) return;
+    fermeture = true;
+    document.body.classList.add('sortie');
+    setTimeout(() => window.close(), 430);
+  }
+  // Télécharger l'installeur nodial le plus récent, le lancer, puis fermer.
+  const bouton = document.getElementById('telecharger');
+  const etiquette = document.getElementById('etiquette');
+  const remplissage = bouton.querySelector('.remplissage');
+  const erreur = document.getElementById('erreur');
+  const mo = o => (o / 1048576).toFixed(0);
+  window.nodial?.surProgression(({ recu, total }) => {
+    if (!total) { etiquette.textContent = `Téléchargement… ${mo(recu)} Mo`; return; }
+    const p = Math.min(1, recu / total);
+    remplissage.style.transform = `scaleX(${p})`;
+    etiquette.textContent = `Téléchargement… ${Math.round(p * 100)} %  ·  ${mo(recu)}/${mo(total)} Mo`;
+  });
+  bouton.addEventListener('click', async () => {
+    if (bouton.classList.contains('charge')) return;
+    if (!window.nodial) { fermer(); return; }
+    bouton.classList.add('charge');
+    bouton.setAttribute('aria-busy', 'true');
+    erreur.classList.remove('visible');
+    etiquette.textContent = 'Recherche de la dernière version…';
+    const r = await window.nodial.installer();
+    if (r && r.ok) {
+      remplissage.style.transform = 'scaleX(1)';
+      etiquette.textContent = 'Lancement de l\'installation…';
+      setTimeout(fermer, 900);
+      return;
+    }
+    bouton.classList.remove('charge');
+    bouton.removeAttribute('aria-busy');
+    remplissage.style.transform = 'scaleX(0)';
+    etiquette.textContent = 'Réessayer';
+    document.getElementById('erreur-detail').textContent = r && r.erreur ? ` (${r.erreur})` : '';
+    erreur.classList.add('visible');
+  });
+  document.getElementById('secours').addEventListener('click', () => window.nodial?.ouvrirPage());
+
+  if (calme) {
+    document.body.classList.add('calme', 'parti');
+    document.getElementById('telecharger').focus({ preventScroll: true });
+    return;
+  }
+
+  // ------------------------------------------------------- lecture des logos
+  async function charger(src) { const i = new Image(); i.src = src; await i.decode(); return i; }
+  function echantillonner(img) {
+    const c = document.createElement('canvas');
+    c.width = c.height = TAILLE;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, TAILLE, TAILLE);
+    const d = x.getImageData(0, 0, TAILLE, TAILLE).data;
+    const pts = [];
+    for (let y = 0; y < TAILLE; y += PAS) {
+      for (let xx = 0; xx < TAILLE; xx += PAS) {
+        const k = (y * TAILLE + xx) * 4;
+        if (d[k + 3] > 140) pts.push({ x: xx - TAILLE / 2, y: y - TAILLE / 2, r: d[k], g: d[k + 1], b: d[k + 2] });
+      }
+    }
+    return pts;
+  }
+  let ptsTk, ptsNd;
+  try {
+    const [a, b] = await Promise.all([charger(srcTk), charger(srcNd)]);
+    ptsTk = echantillonner(a);
+    ptsNd = echantillonner(b);
+  } catch (e) {
+    document.body.classList.add('calme', 'parti');
+    return;
+  }
+
+  // ------------------------------------------------------------- les grains
+  const grains = document.getElementById('grains');
+  const fond = document.getElementById('fond');
+  const g = grains.getContext('2d');
+  const f = fond.getContext('2d');
+  let L = 0, H = 0;
+  function dimensionner() {
+    const r = grains.getBoundingClientRect();
+    const d = devicePixelRatio || 1;
+    L = r.width; H = r.height;
+    for (const [c, x] of [[grains, g], [fond, f]]) { c.width = L * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); }
+  }
+  dimensionner();
+  addEventListener('resize', dimensionner);
+
+  const melanger = t => { for (let i = t.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [t[i], t[j]] = [t[j], t[i]]; } return t; };
+  const cibles = melanger(ptsNd.slice());
+  const N = Math.max(ptsTk.length, cibles.length);
+  const ORANGE = { r: 255, g: 101, b: 5 };
+  const grain = [];
+  for (let i = 0; i < N; i++) {
+    const a = ptsTk[i % ptsTk.length], b = cibles[i % cibles.length];
+    const ang = Math.random() * Math.PI * 2, loin = 180 + Math.random() * 260;
+    // point de contrôle : chaque grain part en courbe, sens selon son côté
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const tour = (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 120);
+    grain.push({
+      a, b,
+      sx: Math.cos(ang) * loin, sy: Math.sin(ang) * loin * 0.6,
+      cx: mx - my * 0.6 + Math.cos(ang) * tour, cy: my + mx * 0.6 + Math.sin(ang) * tour,
+      r1: (Math.random() * 220) | 0,                 // retard d'arrivée
+      r2: ((a.x + TAILLE / 2) / TAILLE) * 380 + Math.random() * 120, // vague gauche → droite
+      t: 1 + Math.random() * 1.2,
+    });
+  }
+
+  const ease = {
+    expoOut: t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+    inOut: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+  };
+  const borne = v => Math.max(0, Math.min(1, v));
+  const mix = (u, v, t) => u + (v - u) * t;
+
+  // fond : quelques nœuds reliés, très discrets
+  const noeuds = Array.from({ length: 22 }, () => ({
+    x: Math.random() * L, y: Math.random() * H,
+    vx: (Math.random() - 0.5) * 0.22, vy: (Math.random() - 0.5) * 0.22,
+  }));
+  function dessinerFond(alpha) {
+    f.clearRect(0, 0, L, H);
+    for (const n of noeuds) {
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < 0 || n.x > L) n.vx *= -1;
+      if (n.y < 0 || n.y > H) n.vy *= -1;
+    }
+    f.lineWidth = 1;
+    for (let i = 0; i < noeuds.length; i++) for (let j = i + 1; j < noeuds.length; j++) {
+      const p = noeuds[i], q = noeuds[j], d = Math.hypot(p.x - q.x, p.y - q.y);
+      if (d < 100) {
+        f.strokeStyle = `rgba(255,101,5,${(1 - d / 100) * 0.22 * alpha})`;
+        f.beginPath(); f.moveTo(p.x, p.y); f.lineTo(q.x, q.y); f.stroke();
+      }
+    }
+    f.fillStyle = `rgba(255,101,5,${0.5 * alpha})`;
+    for (const n of noeuds) { f.beginPath(); f.arc(n.x, n.y, 1.6, 0, 6.283); f.fill(); }
+  }
+
+  // ------------------------------------------------------------- l'horloge
+  document.body.classList.add('parti');
+  const t0 = performance.now();
+  let grainsFinis = false;
+
+  function image(now) {
+    const t = now - t0;
+    const cx = L / 2, cy = H / 2;
+    dessinerFond(borne((t - T.fige) / 900));
+
+    if (!grainsFinis) {
+      g.clearRect(0, 0, L, H);
+      // les grains s'effacent quand le logo net de nodial apparaît
+      const effacement = 1 - borne((t - T.fige) / (T.fin - T.fige));
+      for (const p of grain) {
+        let x, y, r, gg, b, taille = 1.7, alpha = 1;
+        if (t < T.depart) {
+          // 1. arrivée des grains : TONTONKAD se forme
+          const k = ease.expoOut(borne((t - T.arrive - p.r1) / 850));
+          x = mix(p.sx, p.a.x, k); y = mix(p.sy, p.a.y, k);
+          r = p.a.r; gg = p.a.g; b = p.a.b;
+          alpha = k;
+          if (t > T.forme) {          // léger frémissement avant le départ
+            const s = Math.sin((t - T.forme) / 90 + p.r2) * 0.5 * borne((t - T.forme) / 600);
+            x += s; y -= s;
+          }
+        } else {
+          // 2. passage : courbe vers le cube nodial, couleur via l'orange
+          const k = ease.inOut(borne((t - T.depart - p.r2) / 900));
+          const u = 1 - k;
+          x = u * u * p.a.x + 2 * u * k * p.cx + k * k * p.b.x;
+          y = u * u * p.a.y + 2 * u * k * p.cy + k * k * p.b.y;
+          const chaud = Math.sin(k * Math.PI);            // plus orange en vol
+          r = mix(mix(p.a.r, p.b.r, k), ORANGE.r, chaud * 0.8);
+          gg = mix(mix(p.a.g, p.b.g, k), ORANGE.g, chaud * 0.8);
+          b = mix(mix(p.a.b, p.b.b, k), ORANGE.b, chaud * 0.8);
+          taille = 1.7 + chaud * p.t;
+          alpha = effacement;
+        }
+        if (alpha <= 0.01) continue;
+        g.globalAlpha = alpha;
+        g.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
+        g.fillRect(cx + x - taille / 2, cy + y - taille / 2, taille, taille);
+      }
+      g.globalAlpha = 1;
+      if (t > T.fin) { g.clearRect(0, 0, L, H); grainsFinis = true; }
+    }
+    if (!fermeture || t < T.fin) requestAnimationFrame(image);
+  }
+  requestAnimationFrame(image);
+  setTimeout(() => document.getElementById('telecharger').focus({ preventScroll: true }), 3800);
+})();
+</script>
+</body>
+</html>

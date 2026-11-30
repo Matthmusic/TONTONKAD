@@ -1,9 +1,8 @@
 name: Build and Release
 
+# 3.0.0 (dernière version) : compilée et publiée à la main, le tag ne lance
+# plus de workflow (évite une release en double et une course sur latest.yml).
 on:
-  push:
-    tags:
-      - 'v*.*.*'
   workflow_dispatch:
 
 permissions:
